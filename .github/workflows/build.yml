@@ -1,0 +1,76 @@
+name: build
+
+# The pack built from the sources of one commit, and handed on as an artifact. Called by the workflows that publish:
+# it reads, and never writes.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit, branch or tag to build
+        required: true
+        type: string
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  OPEN_FIELD: f30430a4114ba1e013b4b1b60d2e5f0daf0aae90
+  OPEN_XY: b9f31d2ad9aa46f38c56a8466779b515847a1a11
+  BLACKFIN_GNU: e4408a15b9be6cd911283f103a1a3f69e9a6b8c0
+
+jobs:
+  build:
+    # On Linux, as the pack was built when it was played on a unit. open-xy has no ready-made compiler for Linux,
+    # so it is compiled once from the sources open-xy pins, by open-xy's own script and container, and kept.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: LaP0573/open-field
+          ref: ${{ env.OPEN_FIELD }}
+          path: .deps/open-field
+          persist-credentials: false
+      - name: The compiler, kept between runs
+        id: compiler
+        uses: actions/cache@v6
+        with:
+          path: .deps/open-field/open-xy
+          key: open-xy-${{ env.OPEN_XY }}-${{ runner.os }}
+      - name: The compiler, built as open-xy's docs/build.md says
+        if: steps.compiler.outputs.cache-hit != 'true'
+        working-directory: .deps/open-field
+        run: |
+          git init open-xy
+          cd open-xy
+          git fetch --depth 1 https://github.com/etcetc000/open-xy "$OPEN_XY"
+          git checkout --detach FETCH_HEAD
+          git init local/blackfin-plus-gnu
+          git -C local/blackfin-plus-gnu fetch --depth 1 https://github.com/deanm1278/blackfin-plus-gnu "$BLACKFIN_GNU"
+          git -C local/blackfin-plus-gnu checkout FETCH_HEAD
+          mkdir local/toolchain-build
+          docker build -t open-xy-toolchain-linux - < tools/gcc/linux.Dockerfile
+          docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$PWD":/opt/opxy-toolchain/open-xy:ro \
+            -v "$PWD/local/blackfin-plus-gnu":/opt/opxy-toolchain/fork \
+            -v "$PWD/local/toolchain-build":/opt/opxy-toolchain/out \
+            open-xy-toolchain-linux /opt/opxy-toolchain/open-xy/tools/gcc/build-linux.sh \
+            /opt/opxy-toolchain/fork /opt/opxy-toolchain/out/blackfin
+          mv local/toolchain-build/blackfin local/toolchain
+          rm -rf local/blackfin-plus-gnu local/toolchain-build      # only the tools are kept
+      - name: Build
+        run: python3 -I build.py --open-field .deps/open-field --out out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: iris-pack
+          path: out/iris.pack
+          if-no-files-found: error

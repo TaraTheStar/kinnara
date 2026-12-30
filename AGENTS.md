@@ -35,8 +35,15 @@ in `.github/workflows/test.yml`, so move the two together.
 - **A choice of feel goes to the owner before it is built**: key layout, what
   a knob does, timing, what the page shows. Bring options.
 - **`iris/iris.pack` is committed by the `pack` workflow, never by hand.** It
-  builds on every change to a pack's sources on `main`, commits the file when
-  it differs, and makes a release for a version that has none.
+  builds on every change to a pack's sources on `main` and commits the file
+  when it differs. Nothing reaches an owner by that.
+- **A version goes out by a tag, and only when the owner says so.** The tag
+  `iris-v<version>` goes on a commit of `main` that holds the pack built from
+  its own sources: the one the `pack` workflow made, or a later one. The
+  `release` workflow checks the tag against the recipe, the notes and a fresh
+  build, makes the GitHub release, and writes that version's files to the
+  branch `stable`, which open-field's install page reads. `stable` is never
+  written by hand.
 - **Copy a pack to the unit only when asked to for that build.** A new pack
   takes effect after a restart.
 - **A change in what the player meets** goes into the pack's `manual.md`, and into its

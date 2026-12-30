@@ -1,0 +1,102 @@
+name: release
+
+# A version reaches owners by a tag, iris-v<version>, put on a commit of main that holds the pack built from its own
+# sources (the one the pack workflow made, or a later one). The tag is checked, a release is made for it, and the
+# branch `stable` is given that version's files: open-field's install page reads `stable`, and nothing else.
+on:
+  push:
+    tags: ['iris-v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The tag to release, as iris-v2
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    permissions:
+      contents: read
+    with:
+      ref: ${{ inputs.tag || github.ref_name }}
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/download-artifact@v8
+        with:
+          name: iris-pack
+          path: built
+      - name: The tag is a version that may go out
+        run: |
+          no() { echo "::error::$1"; exit 1; }
+          version="${TAG#iris-v}"
+          case "$version" in ''|*[!0-9]*) no "$TAG is not iris-v<number>";; esac
+          recipe=$(python3 -I -c "import json; print(json.load(open('iris/recipe.json'))['version'])")
+          [ "$recipe" = "$version" ] || no "the tag says version $version and iris/recipe.json says $recipe"
+          git merge-base --is-ancestor HEAD origin/main || no "the tagged commit is not on main"
+          cmp -s built/iris.pack iris/iris.pack || no "iris/iris.pack in the tag is not what its sources build: tag the commit the pack workflow made, or a later one"
+          python3 -I -c "import json, sys; [print('- ' + i) for c in json.load(open('iris/changes.json', encoding='utf-8'))['changes'] if c['version'] == int(sys.argv[1]) for i in c['items']]" "$version" > "$RUNNER_TEMP/notes.md"
+          [ -s "$RUNNER_TEMP/notes.md" ] || no "iris/changes.json has no notes for version $version"
+          echo "version=$version" >> "$GITHUB_ENV"
+          {
+            echo "### iris v$version"
+            echo "- SHA-256 \`$(sha256sum iris/iris.pack | cut -d' ' -f1)\`, the same as a fresh build of the tag's sources"
+            echo "- from \`$(git rev-parse HEAD)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: A release for the tag, when it has none
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then exit 0; fi
+          gh release create "$TAG" iris/iris.pack --verify-tag --title "iris v$version" --notes-file "$RUNNER_TEMP/notes.md"
+      - name: The version's files onto stable
+        run: |
+          no() { echo "::error::$1"; exit 1; }
+          from=$(git rev-parse HEAD)
+          keep="$RUNNER_TEMP/stable"
+          mkdir -p "$keep"
+          cp --parents LICENSE iris/iris.pack iris/recipe.json iris/manual.md iris/changes.json iris/img/thumb.png "$keep"
+          if git fetch origin stable 2> /dev/null; then
+            git checkout -q -B stable FETCH_HEAD
+            before=$(python3 -I -c "import json; print(json.load(open('iris/recipe.json'))['version'])")
+            [ "$version" -ge "$before" ] || no "stable holds version $before: a version never goes back"
+          else
+            git checkout -q --orphan stable
+          fi
+          git rm -rfq .
+          git clean -fdxq
+          cp -r "$keep/." .
+          {
+            echo "# kinnara, as released"
+            echo
+            echo "The files of each pack's latest released version, and nothing else: open-field's install page reads"
+            echo "them from this branch. The sources, and every build, are on"
+            echo "[main](https://github.com/$GITHUB_REPOSITORY). This branch is written by the"
+            echo "[release workflow](https://github.com/$GITHUB_REPOSITORY/blob/main/.github/workflows/release.yml), never by hand."
+          } > README.md
+          git add -A
+          if git diff --cached --quiet; then
+            echo "- stable holds these files already" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m "iris v$version, from ${from::7}"
+          git push origin stable
+          echo "- stable now holds version $version" >> "$GITHUB_STEP_SUMMARY"

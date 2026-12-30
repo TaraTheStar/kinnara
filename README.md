@@ -14,7 +14,7 @@ The kinnara are the celestial musicians of Hindu and Buddhist legend, half bird,
 
 ## Building
 
-Each pack's file in this repository (`iris/iris.pack`) is built and committed by a public run of the [`pack` workflow](.github/workflows/pack.yml), which says the file's SHA-256 in its summary. To build one yourself:
+Each pack's file on `main` (`iris/iris.pack`) is built and committed by a public run of the [`pack` workflow](.github/workflows/pack.yml), which says the file's SHA-256 in its summary. A version is released by a tag: the [`release` workflow](.github/workflows/release.yml) checks that the tagged file is what its sources build, and puts it on the branch [`stable`](https://github.com/TaraTheStar/kinnara/tree/stable), where open-field's install page reads it. To build one yourself:
 
 Host checks need only `g++` and `python3`:
 
