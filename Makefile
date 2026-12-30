@@ -42,7 +42,8 @@ preview:
 	./build/preview build
 	python3 -I tools/ppm_to_png.py build/page-*.ppm
 
-# The pictures the READMEs show: three of the preview's, each pixel doubled.
+# The pictures the READMEs show: three of the preview's, each pixel doubled. And the garden alone, as open-field's
+# install page wants a thumbnail: 5 by 4, on a clear ground, drawn for a light page.
 pictures: preview
 	@mkdir -p build/pictures iris/img
 	cp build/page-2c-dance.ppm build/pictures/chord.ppm
@@ -50,6 +51,7 @@ pictures: preview
 	cp build/page-2d-bass-asked.ppm build/pictures/bass-asked.ppm
 	python3 -I tools/ppm_to_png.py --scale 2 build/pictures/*.ppm
 	cp build/pictures/*.png iris/img/
+	python3 -I tools/thumb.py build/page-2c-dance.ppm iris/img/thumb.png 252 52 215 172 2
 
 clean:
 	rm -rf build

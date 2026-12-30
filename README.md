@@ -41,6 +41,7 @@ With open-field and `base.pack` on the unit: put the unit in disk mode, copy `ir
 | --- | --- |
 | `iris/` | The pack iris: its sources, recipe, manual, notes of each version, host tests, pictures of its page, and the built `iris.pack` |
 | `tools/lint.py` | Refuses division and floating point in a pack's sources |
+| `tools/thumb.py`, `tools/ppm_to_png.py` | The pictures in `iris/img/`, out of the page as the pack paints it (`make pictures`) |
 | `build.py` | The build |
 | `docs/design.md` | Why iris is shaped the way it is |
 
