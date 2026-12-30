@@ -1,0 +1,27 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**/*.pack']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # The pack is written against open-field's headers; the commit is the one it was last built with.
+      - uses: actions/checkout@v7
+        with:
+          repository: LaP0573/open-field
+          ref: f30430a4114ba1e013b4b1b60d2e5f0daf0aae90
+          path: .deps/open-field
+      - run: sudo apt-get update && sudo apt-get install -y g++-multilib
+      - run: make test
+      - run: make test-pack OPEN_FIELD=.deps/open-field
+      - run: make syntax OPEN_FIELD=.deps/open-field
+      - run: python3 -I build.py --open-field .deps/open-field --card-only --out out

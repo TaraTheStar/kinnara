@@ -1,0 +1,10 @@
+/build/
+/out/
+/out-*/
+__pycache__/
+*.pyc
+
+# Firmware never goes into this repository, in any form.
+*.ldr
+*.tfw
+/.deps/

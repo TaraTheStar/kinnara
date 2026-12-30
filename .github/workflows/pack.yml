@@ -1,0 +1,125 @@
+name: pack
+
+# Builds each pack from its sources and commits the file, so that what an owner installs can be traced to a public
+# run. A version of a pack that has no release yet gets one, with the file and that version's notes.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'iris/**'
+      - '!iris/iris.pack'
+      - '!iris/tests/**'
+      - '!iris/manual.md'
+      - 'build.py'
+      - '.github/workflows/pack.yml'
+  workflow_dispatch:
+
+# Nothing by default: the job that runs other people's code reads, and only the job that publishes writes.
+permissions: {}
+
+concurrency:
+  group: pack
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  OPEN_FIELD: f30430a4114ba1e013b4b1b60d2e5f0daf0aae90
+  OPEN_XY: b9f31d2ad9aa46f38c56a8466779b515847a1a11
+  BLACKFIN_GNU: e4408a15b9be6cd911283f103a1a3f69e9a6b8c0
+
+jobs:
+  build:
+    # On Linux, as the pack was built when it was played on a unit. open-xy has no ready-made compiler for Linux,
+    # so it is compiled once from the sources open-xy pins, by open-xy's own script and container, and kept.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: LaP0573/open-field
+          ref: ${{ env.OPEN_FIELD }}
+          path: .deps/open-field
+          persist-credentials: false
+      - name: The compiler, kept between runs
+        id: compiler
+        uses: actions/cache@v6
+        with:
+          path: .deps/open-field/open-xy
+          key: open-xy-${{ env.OPEN_XY }}-${{ runner.os }}
+      - name: The compiler, built as open-xy's docs/build.md says
+        if: steps.compiler.outputs.cache-hit != 'true'
+        working-directory: .deps/open-field
+        run: |
+          git init open-xy
+          cd open-xy
+          git fetch --depth 1 https://github.com/etcetc000/open-xy "$OPEN_XY"
+          git checkout --detach FETCH_HEAD
+          git init local/blackfin-plus-gnu
+          git -C local/blackfin-plus-gnu fetch --depth 1 https://github.com/deanm1278/blackfin-plus-gnu "$BLACKFIN_GNU"
+          git -C local/blackfin-plus-gnu checkout FETCH_HEAD
+          mkdir local/toolchain-build
+          docker build -t open-xy-toolchain-linux - < tools/gcc/linux.Dockerfile
+          docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$PWD":/opt/opxy-toolchain/open-xy:ro \
+            -v "$PWD/local/blackfin-plus-gnu":/opt/opxy-toolchain/fork \
+            -v "$PWD/local/toolchain-build":/opt/opxy-toolchain/out \
+            open-xy-toolchain-linux /opt/opxy-toolchain/open-xy/tools/gcc/build-linux.sh \
+            /opt/opxy-toolchain/fork /opt/opxy-toolchain/out/blackfin
+          mv local/toolchain-build/blackfin local/toolchain
+          rm -rf local/blackfin-plus-gnu local/toolchain-build      # only the tools are kept
+      - name: Build
+        run: python3 -I build.py --open-field .deps/open-field --out out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: iris-pack
+          path: out/iris.pack
+          if-no-files-found: error
+
+  publish:
+    # The only job that may write, and it runs nothing but git, gh and the recipe's own two files: the compiler and
+    # the build have come and gone in the job before, without the token.
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: iris-pack
+          path: out
+      - name: Commit the pack when it changed
+        run: |
+          cp out/iris.pack iris/iris.pack
+          version=$(python3 -I -c "import json; print(json.load(open('iris/recipe.json'))['version'])")
+          echo "version=$version" >> "$GITHUB_ENV"
+          {
+            echo "### iris.pack, version $version"
+            echo "- SHA-256 \`$(sha256sum iris/iris.pack | cut -d' ' -f1)\`"
+            echo "- $(wc -c < iris/iris.pack | tr -d ' ') bytes, from sources at \`$GITHUB_SHA\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+          git add iris/iris.pack
+          if git diff --cached --quiet; then
+            echo "- the same file as the one in the repository" >> "$GITHUB_STEP_SUMMARY"
+          else
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "iris.pack: version $version, built from ${GITHUB_SHA::7}"
+            git push
+          fi
+      - name: A release for a version that has none
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="iris-v$version"
+          if gh release view "$tag" > /dev/null 2>&1; then exit 0; fi
+          python3 -I -c "import json, sys; [print('- ' + i) for c in json.load(open('iris/changes.json', encoding='utf-8'))['changes'] if c['version'] == int(sys.argv[1]) for i in c['items']]" "$version" > notes.md
+          gh release create "$tag" iris/iris.pack --target "$(git rev-parse HEAD)" --title "iris v$version" --notes-file notes.md
