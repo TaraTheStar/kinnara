@@ -1,0 +1,14 @@
+{
+  "changes": [
+    {
+      "version": 1,
+      "date": "2026-12-30",
+      "items": [
+        "The first version: eight chord buttons on the keyboard's left octave, the root on the right, and every chord on the synth sound you're on.",
+        "A voicing dial, key mode with a quick key select, transpose, hold, and a bass that plays on a sound you pick.",
+        "Eight performance modes: block, strum, strum 2, slop, arp, arp 2, pattern and harp.",
+        "A page of its own: one line a knob, the chord's name, and a bed of irises that shows what sounds."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "about": "A chord instrument after the workflow of the Telepathic Instruments Orchid: a sequencer of its own, iris, in the synth's list. The keyboard's left octave is eight chord buttons (dim, min, maj, sus on the white keys F G A B; 6, m7, M7 on the black keys F# G# A# over them, 9 on C), the right octave and every MIDI note the root. Two types held make a secret chord; key mode gives each root the chord of the key. A voicing dial, a bass under the chord (on the sound the unit is on, or on a synth sound of its own through the base's extra sounds, asked for weakly), and eight performance modes: block, strum, strum over two octaves, slop, arp, arp over two octaves, pattern, harp. Its page, the base's blank page painted by the pack, shows the chord's name, the buttons held and the notes sounding. It keeps its settings in iris.bin, in a folder the computer does not see. It changes no place of the firmware and needs the base, level 5.",
+  "name": "iris",
+  "version": 1,
+  "interface": 1,
+  "build": "build_iris",
+  "sources": [
+    "iris/iris.cpp",
+    "iris/iris_card.s"
+  ],
+  "works_with": [],
+  "serves": [],
+  "exports": [],
+  "pictures": [],
+  "card": {
+    "level": 5,
+    "frame": "iris_frame",
+    "pick": null,
+    "pictures": false,
+    "input": "iris_input",
+    "folders": [
+      {
+        "shown": false
+      }
+    ],
+    "asks": [
+      {
+        "kind": "sequencer",
+        "name": "iris",
+        "synth_only": true,
+        "all_midi": true,
+        "shown": "iris_shown",
+        "tick": "iris_tick",
+        "key": "iris_key",
+        "run": "iris_run",
+        "octave": null,
+        "playing": null
+      }
+    ]
+  },
+  "marks": [],
+  "named": true,
+  "sum": true,
+  "path": null
+}
