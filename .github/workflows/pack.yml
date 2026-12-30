@@ -10,6 +10,8 @@ on:
       - '!iris/iris.pack'
       - '!iris/tests/**'
       - '!iris/manual.md'
+      - '!iris/README.md'
+      - '!iris/img/**'
       - 'build.py'
       - '.github/workflows/pack.yml'
   workflow_dispatch:

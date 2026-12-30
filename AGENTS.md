@@ -18,7 +18,8 @@ instrument. `.deps/open-field` is a checkout of open-field; CI pins the commit
 in `.github/workflows/test.yml`, so move the two together.
 
 `make preview OPEN_FIELD=.deps/open-field` paints the page into
-`build/page-*.png`. Look at them after any change to the page.
+`build/page-*.png`. Look at them after any change to the page, and run
+`make pictures OPEN_FIELD=.deps/open-field` so the three in `iris/img/` follow.
 
 ## Rules
 

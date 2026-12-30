@@ -3,6 +3,7 @@
 #   make test-pack  the chord pack's own logic: knobs, setting keys, the settings' file (OPEN_FIELD as below; needs g++ -m32)
 #   make syntax  the pack's source parsed against open-field's header (OPEN_FIELD = a checkout of open-field)
 #   make preview the chord pack's page painted on the host, build/page-*.png (OPEN_FIELD as above; needs g++ -m32)
+#   make pictures the three of them the READMEs show, into iris/img/ (after a change to the page)
 # The pack itself is built by build.py (see README.md).
 
 CXX ?= g++
@@ -10,7 +11,7 @@ OPEN_FIELD ?= ../open-field
 HOST = -std=c++17 -O1 -g -Wall -Wextra -fsanitize=address,undefined
 BARE = -std=c++11 -ffreestanding -fno-exceptions -fno-rtti -Wall -Wextra
 
-.PHONY: test test-pack lint syntax preview clean
+.PHONY: test test-pack lint syntax preview pictures clean
 
 test: lint build/test_core
 	./build/test_core
@@ -40,6 +41,15 @@ preview:
 	$(CXX) -std=c++17 -m32 -Wall -Wextra -I $(OPEN_FIELD)/module -I build -o build/preview iris/tests/preview.cpp
 	./build/preview build
 	python3 -I tools/ppm_to_png.py build/page-*.ppm
+
+# The pictures the READMEs show: three of the preview's, each pixel doubled.
+pictures: preview
+	@mkdir -p build/pictures iris/img
+	cp build/page-2c-dance.ppm build/pictures/chord.ppm
+	cp build/page-4-arp-bass-hold.ppm build/pictures/arp.ppm
+	cp build/page-2d-bass-asked.ppm build/pictures/bass-asked.ppm
+	python3 -I tools/ppm_to_png.py --scale 2 build/pictures/*.ppm
+	cp build/pictures/*.png iris/img/
 
 clean:
 	rm -rf build

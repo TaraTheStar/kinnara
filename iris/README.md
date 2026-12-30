@@ -4,6 +4,16 @@ A chord instrument for the OP-1 Field, after the Telepathic Instruments Orchid: 
 
 It plays whatever synth sound the unit is on. It brings no sounds of its own: the sound is yours to choose.
 
+![C7 held in block mode: the chord's name, the buttons held, and an iris in bloom for each note](img/chord.png)
+
+An arp on A minor 9 with the bass and hold on, and the question the page asks the first time the bass is switched on:
+
+![An arp on Am9 in the key of C minor, the bass on and hold set](img/arp.png)
+
+![The page asking which sound the bass plays on](img/bass-asked.png)
+
+The pictures are the pack's own page, painted by its code on a computer (`make pictures`): the unit's screen shows the same pixels.
+
 ## Status
 
 **Version 1. The pack loads and plays on an OP-1 Field (OS 1.7.3+1, open-field 0.58).** Tried by hand in short sessions, not tested thoroughly there.

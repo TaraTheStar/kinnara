@@ -67,7 +67,7 @@ def main(argv=None):
         except OSError:                                 # a host that keeps links from its users: a copy does as well
             shutil.copytree(os.path.join(checkout, "open-xy"), os.path.join(work, "open-xy"), ignore=shutil.ignore_patterns(".git"))
     for source, folder, _ in PACKS:
-        shutil.copytree(os.path.join(ROOT, source), os.path.join(work, folder), ignore=shutil.ignore_patterns("*.py", "__pycache__", "tests", "*.pack", "*.md", "changes.json"))
+        shutil.copytree(os.path.join(ROOT, source), os.path.join(work, folder), ignore=shutil.ignore_patterns("*.py", "__pycache__", "tests", "*.pack", "*.md", "changes.json", "img"))
         run(work, ["tools/pack_build.py", "card", "--recipe", folder + "/recipe.json", "--out", "%s/%s_card.s" % (folder, folder)])
     if args.card_only:
         print("build.py: the card is written; the pack was not built")

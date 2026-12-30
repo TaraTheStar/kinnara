@@ -8,6 +8,8 @@ The kinnara are the celestial musicians of Hindu and Buddhist legend, half bird,
 | --- | --- | --- |
 | [iris](iris/) | A chord instrument after the Telepathic Instruments Orchid: chord buttons under the left hand, one root key under the right, a voicing dial, a bass, and performance modes. It plays whatever synth sound the unit is on | [manual](iris/manual.md) |
 
+![iris: C7 held, the chord's name, the buttons held, and an iris in bloom for each note](iris/img/chord.png)
+
 > **Unofficial, and at your own risk.** open-field changes an OP-1 Field's firmware, which can leave a unit unable to start and voids its warranty. It needs OS 1.7.3 or 1.7.3+1; a unit that has ever run OS 1.7.6 cannot take it. Nothing here is made or endorsed by Teenage Engineering or Telepathic Instruments.
 
 ## Building
@@ -37,7 +39,7 @@ With open-field and `base.pack` on the unit: put the unit in disk mode, copy `ir
 
 | Path | What |
 | --- | --- |
-| `iris/` | The pack iris: its sources, recipe, manual, notes of each version, host tests, and the built `iris.pack` |
+| `iris/` | The pack iris: its sources, recipe, manual, notes of each version, host tests, pictures of its page, and the built `iris.pack` |
 | `tools/lint.py` | Refuses division and floating point in a pack's sources |
 | `build.py` | The build |
 | `docs/design.md` | Why iris is shaped the way it is |
